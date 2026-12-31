@@ -17,7 +17,7 @@ def get_user():
     cursor.execute(query)
 
     return str(cursor.fetchall())
-
+#
 
 # Vulnerability 2: Command Injection
 @app.route("/ping")
