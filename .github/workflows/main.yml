@@ -1,4 +1,4 @@
-name: Semgrep Security Scan
+name: Security Scan
 
 on:
   push:
@@ -11,20 +11,57 @@ permissions:
   contents: read
 
 jobs:
+  gitleaks:
+    name: Gitleaks Secrets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # lets Gitleaks comment on the leaked line
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Gitleaks needs the commit history
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   semgrep:
     name: Semgrep SAST
     runs-on: ubuntu-latest
-
     container:
       image: semgrep/semgrep
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      # Scans with dashboard Policies, uploads findings,
-      # and fails the check on Block-mode findings
+      # Uses dashboard Policies and fails on Block-mode findings
       - name: Semgrep CI
         run: semgrep ci
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
+  sonarqube:
+    name: SonarQube Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # needed for new-code and blame data
+
+      # Fails the job when the Quality Gate fails
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.qualitygate.wait=true
