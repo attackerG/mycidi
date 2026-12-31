@@ -1,13 +1,10 @@
-
 name: Semgrep Security Scan
 
 on:
   push:
     branches: ["main"]
-
   pull_request:
     branches: ["main"]
-
   workflow_dispatch:
 
 permissions:
@@ -25,17 +22,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Upload findings to Semgrep dashboard
-      - name: Semgrep Dashboard Scan
+      # Scans with dashboard Policies, uploads findings,
+      # and fails the check on Block-mode findings
+      - name: Semgrep CI
         run: semgrep ci
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
-
-      # Fail GitHub check when security findings exist
-      - name: Enforce Security Gate
-        if: always()
-        run: |
-          semgrep scan \
-            --config=p/security-audit \
-            --error \
-            .
