@@ -31,7 +31,7 @@ def ping():
 
     return result.decode()
 
-
+#
 # Vulnerability 3: Hardcoded Secret
 SECRET_KEY = "my_super_secret_password_123"
 
